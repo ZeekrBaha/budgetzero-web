@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.local
+.convex
+playwright-report
+test-results
+.playwright-cli
+coverage
+.DS_Store
+*.log
+logs
+.vscode/*
+!.vscode/extensions.json
+.idea
