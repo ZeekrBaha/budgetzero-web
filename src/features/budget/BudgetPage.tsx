@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useBudgetMonth, useCurrentMonth, useSetCurrentMonth, useSetAssigned } from "@/data/hooks";
 import { addMonths } from "@/domain/money/month";
 import { formatCurrency } from "@/domain/money/money";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { PageHeader } from "@/shared/ui/PageHeader";
+import { Badge } from "@/shared/ui/Badge";
+import { AddCategoryDialog } from "./AddCategoryDialog";
+import { CategoryDetailSheet } from "./CategoryDetailSheet";
+import type { BudgetCategoryView } from "@/domain/budget/budget-model";
 
 function formatMonth(m: string): string {
   const [year, month] = m.split("-");
@@ -18,6 +23,7 @@ export function BudgetPage() {
   const setMonth = useSetCurrentMonth();
   const view = useBudgetMonth(currentMonth);
   const setAssigned = useSetAssigned();
+  const [selectedCategory, setSelectedCategory] = useState<BudgetCategoryView | null>(null);
 
   const goToPrev = () => setMonth(addMonths(currentMonth, -1));
   const goToNext = () => setMonth(addMonths(currentMonth, 1));
@@ -27,24 +33,27 @@ export function BudgetPage() {
       <PageHeader
         title="Budget"
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              aria-label="Previous month"
-              onClick={goToPrev}
-              className="rounded-md p-1 hover:bg-accent"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <span className="min-w-28 text-center text-sm font-medium">
-              {formatMonth(currentMonth)}
-            </span>
-            <button
-              aria-label="Next month"
-              onClick={goToNext}
-              className="rounded-md p-1 hover:bg-accent"
-            >
-              <ChevronRight size={18} />
-            </button>
+          <div className="flex items-center gap-3">
+            <AddCategoryDialog />
+            <div className="flex items-center gap-1">
+              <button
+                aria-label="Previous month"
+                onClick={goToPrev}
+                className="rounded-md p-1 hover:bg-accent"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span className="min-w-28 text-center text-sm font-medium">
+                {formatMonth(currentMonth)}
+              </span>
+              <button
+                aria-label="Next month"
+                onClick={goToNext}
+                className="rounded-md p-1 hover:bg-accent"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
         }
       />
@@ -75,8 +84,9 @@ export function BudgetPage() {
             <thead>
               <tr className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2 text-left">Category</th>
+                <th className="hidden px-4 py-2 text-left sm:table-cell">Target</th>
                 <th className="px-4 py-2 text-right">Assigned</th>
-                <th className="px-4 py-2 text-right">Activity</th>
+                <th className="hidden px-4 py-2 text-right md:table-cell">Activity</th>
                 <th className="px-4 py-2 text-right">Available</th>
               </tr>
             </thead>
@@ -85,10 +95,29 @@ export function BudgetPage() {
                 <tr
                   key={cat.categoryId}
                   data-testid={`category-row-${cat.categoryId}`}
-                  className="border-b border-border last:border-0 hover:bg-muted/20"
+                  className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/20"
+                  onClick={() => setSelectedCategory(cat)}
                 >
                   <td className="px-4 py-3 font-medium">{cat.name}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="hidden px-4 py-3 sm:table-cell">
+                    {cat.targetStatus !== "none" && (
+                      <Badge
+                        variant={
+                          cat.targetStatus === "met"
+                            ? "success"
+                            : "warning"
+                        }
+                      >
+                        {cat.targetStatus === "met"
+                          ? "On track"
+                          : `$${cat.targetNeeded.toFixed(0)} needed`}
+                      </Badge>
+                    )}
+                  </td>
+                  <td
+                    className="px-4 py-3 text-right"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <span className="sr-only">assigned</span>
                     <input
                       type="number"
@@ -101,7 +130,7 @@ export function BudgetPage() {
                       }
                     />
                   </td>
-                  <td className="px-4 py-3 text-right text-muted-foreground">
+                  <td className="hidden px-4 py-3 text-right text-muted-foreground md:table-cell">
                     {formatCurrency(cat.activity)}
                   </td>
                   <td
@@ -119,6 +148,13 @@ export function BudgetPage() {
           </table>
         </div>
       )}
+
+      {/* Category detail sheet */}
+      <CategoryDetailSheet
+        open={selectedCategory !== null}
+        onClose={() => setSelectedCategory(null)}
+        category={selectedCategory}
+      />
     </div>
   );
 }
