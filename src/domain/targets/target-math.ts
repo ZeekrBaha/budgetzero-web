@@ -48,21 +48,20 @@ export function computeTargetNeeded(
     monthlyTarget = category.targetAmount;
   }
 
-  let needed = 0;
-
-  if (category.targetType === "monthly_spending") {
-    needed = freq === "custom_date" ? monthlyTarget : Math.max(0, monthlyTarget - assignedThisMonth);
-  } else {
-    // monthly_savings | balance_by_date — measured against available balance.
-    if (freq === "custom_date") {
-      needed = monthlyTarget;
-    } else if (freq === "yearly") {
-      const shortfall = Math.max(0, category.targetAmount - available);
-      needed = ceilCents(shortfall / 12);
-    } else {
-      needed = Math.max(0, monthlyTarget - available);
-    }
-  }
+  const needed =
+    category.targetType === "monthly_spending"
+      ? freq === "custom_date"
+        ? monthlyTarget
+        : Math.max(0, monthlyTarget - assignedThisMonth)
+      : (() => {
+          // monthly_savings | balance_by_date — measured against available balance.
+          if (freq === "custom_date") return monthlyTarget;
+          if (freq === "yearly") {
+            const shortfall = Math.max(0, category.targetAmount - available);
+            return ceilCents(shortfall / 12);
+          }
+          return Math.max(0, monthlyTarget - available);
+        })();
 
   const status: TargetStatus = needed <= 0 ? "met" : "underfunded";
   return { needed, status };

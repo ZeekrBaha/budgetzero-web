@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { useMockStore } from "@/data/mock/store";
 import { AddCategoryDialog } from "@/features/budget/AddCategoryDialog";
-import { act } from "@testing-library/react";
 
 beforeEach(() => {
   useMockStore.getState().reset();

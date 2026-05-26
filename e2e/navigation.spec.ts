@@ -1,47 +1,52 @@
 import { test, expect } from "./fixtures";
 import { EMPTY_SEED } from "./support/fixtures";
+import type { Page } from "@playwright/test";
 
 test.beforeEach(async ({ budgetPage }) => {
   await budgetPage.goto();
   await budgetPage.reset();
 });
 
-test("sidebar links navigate to all routes", async ({ page }) => {
+const sidebarLink = (page: Page, name: RegExp) =>
+  page.getByRole("navigation", { name: /sidebar/i }).getByRole("link", { name });
+
+test("sidebar links navigate to all routes", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Sidebar navigation is replaced by the mobile navigation.");
+
   await expect(page).toHaveURL("/");
 
-  await page.getByRole("link", { name: /transactions/i }).first().click();
+  await sidebarLink(page, /transactions/i).click();
   await expect(page).toHaveURL("/transactions");
 
-  await page.getByRole("link", { name: /accounts/i }).first().click();
+  await sidebarLink(page, /accounts/i).click();
   await expect(page).toHaveURL("/accounts");
 
-  await page.getByRole("link", { name: /reports/i }).first().click();
+  await sidebarLink(page, /reports/i).click();
   await expect(page).toHaveURL("/reports");
 
-  await page.getByRole("link", { name: /plan/i }).first().click();
+  await sidebarLink(page, /plan/i).click();
   await expect(page).toHaveURL("/plan");
 
-  await page.getByRole("link", { name: /guide/i }).first().click();
+  await sidebarLink(page, /guide/i).click();
   await expect(page).toHaveURL("/guide");
 
-  await page.getByRole("link", { name: /budget/i }).first().click();
+  await sidebarLink(page, /budget/i).click();
   await expect(page).toHaveURL("/");
 });
 
-test("active nav link is highlighted", async ({ page }) => {
-  // Budget link should be active on /
-  const budgetLink = page.getByRole("link", { name: /budget/i }).first();
-  await expect(budgetLink).toHaveClass(/text-primary/);
+test("active nav link is highlighted", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Sidebar navigation is replaced by the mobile navigation.");
+
+  await expect(sidebarLink(page, /budget/i)).toHaveAttribute("aria-current", "page");
 
   await page.goto("/transactions");
-  const txLink = page.getByRole("link", { name: /transactions/i }).first();
-  await expect(txLink).toHaveClass(/text-primary/);
+  await expect(sidebarLink(page, /transactions/i)).toHaveAttribute("aria-current", "page");
 });
 
 test("budget page shows empty state with no categories", async ({ budgetPage }) => {
   await budgetPage.seed(EMPTY_SEED);
-  await expect(budgetPage.page.getByText(/no categories yet/i)).toBeVisible();
-  await expect(budgetPage.page.getByText(/\$0\.00/)).toBeVisible();
+  await expect(budgetPage.emptyState).toBeVisible();
+  await expect(budgetPage.readyToAssignAmount("$0.00")).toBeVisible();
 });
 
 test("page title is BudgetZero", async ({ page }) => {

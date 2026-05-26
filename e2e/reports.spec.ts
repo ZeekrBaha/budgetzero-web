@@ -8,7 +8,7 @@ test.beforeEach(async ({ reportsPage }) => {
 
 test("shows empty state when no transactions", async ({ reportsPage }) => {
   await reportsPage.seed(EMPTY_SEED);
-  await expect(reportsPage.page.getByText(/no data yet/i)).toBeVisible();
+  await expect(reportsPage.emptyState).toBeVisible();
 });
 
 test.describe("Reports — summary cards", () => {
@@ -37,32 +37,32 @@ test.describe("Reports — category breakdown", () => {
   });
 
   test("shows Spending by Category heading", async ({ reportsPage }) => {
-    await expect(reportsPage.page.getByText(/spending by category/i)).toBeVisible();
+    await expect(reportsPage.categoryBreakdown).toBeVisible();
   });
 
   test("shows Rent as the top row", async ({ reportsPage }) => {
-    const rentRow = reportsPage.categoryRow("cat-rent");
+    const rentRow = reportsPage.categoryRow(/rent/i);
     await expect(rentRow).toBeVisible();
     await expect(rentRow.getByText("$1,500.00")).toBeVisible();
   });
 
   test("shows Groceries row", async ({ reportsPage }) => {
-    await expect(reportsPage.categoryRow("cat-groceries").getByText("$127.50")).toBeVisible();
+    await expect(reportsPage.categoryRow(/groceries/i).getByText("$127.50")).toBeVisible();
   });
 
   test("shows percentage for each category", async ({ reportsPage }) => {
     // Rent: 1500 / 1672.50 ≈ 90%
-    await expect(reportsPage.categoryRow("cat-rent").getByText("90%")).toBeVisible();
+    await expect(reportsPage.categoryRow(/rent/i).getByText("90%")).toBeVisible();
   });
 
   test("categories with no spend are hidden", async ({ reportsPage }) => {
     // Emergency Fund has no transactions
-    await expect(reportsPage.categoryRow("cat-savings")).not.toBeVisible();
+    await expect(reportsPage.categoryRow(/emergency fund/i)).not.toBeAttached();
   });
 
   test("breakdown rows are sorted by amount descending", async ({ reportsPage }) => {
     const rows = reportsPage.breakdownRows;
     const first = rows.first();
-    await expect(first).toHaveAttribute("data-testid", "category-breakdown-cat-rent");
+    await expect(first).toContainText("Rent");
   });
 });

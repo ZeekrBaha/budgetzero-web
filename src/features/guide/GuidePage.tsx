@@ -39,6 +39,7 @@ export function GuidePage() {
         {STEPS.map(({ step, title, body }) => (
           <li
             key={step}
+            aria-label={`${step} ${title}`}
             data-testid={`guide-step-${step}`}
             className="flex gap-4 rounded-lg bg-card p-5 ring-1 ring-border"
           >

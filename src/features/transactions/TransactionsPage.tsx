@@ -37,7 +37,10 @@ export function TransactionsPage() {
 
       {/* Summary bar */}
       {transactions.length > 0 && (
-        <div data-testid="summary-bar" className="mb-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <div
+          aria-label="Transaction summary"
+          className="mb-4 flex flex-wrap gap-4 text-sm text-muted-foreground"
+        >
           <span>
             <span className="font-medium text-foreground">{transactions.length}</span> transactions
           </span>

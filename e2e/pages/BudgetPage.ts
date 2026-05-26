@@ -1,23 +1,29 @@
-import type { Page, Locator } from "@playwright/test";
-import type { SeedData } from "../../src/data/mock/seed";
+import type { Locator } from "@playwright/test";
+import { BasePage } from "./BasePage";
 
-export class BudgetPage {
-  constructor(readonly page: Page) {}
-
+export class BudgetPage extends BasePage {
   async goto() {
     await this.page.goto("/");
   }
 
-  async seed(data: SeedData) {
-    await this.page.evaluate((d) => {
-      (window as Window & { __store?: { seed: (d: unknown) => void } }).__store?.seed(d);
-    }, data as unknown);
+  get readyToAssignLabel(): Locator {
+    return this.page.getByText(/ready to assign/i);
   }
 
-  async reset() {
-    await this.page.evaluate(() => {
-      (window as Window & { __store?: { reset: () => void } }).__store?.reset();
-    });
+  readyToAssignAmount(amount: string): Locator {
+    return this.page.getByText(amount);
+  }
+
+  get emptyState(): Locator {
+    return this.page.getByText(/no categories yet/i);
+  }
+
+  get addCategoryButton(): Locator {
+    return this.page.getByRole("button", { name: /add category/i });
+  }
+
+  monthLabel(label: string): Locator {
+    return this.page.getByText(label);
   }
 
   // ── Month navigation ──────────────────────────────────────────────────────
@@ -32,41 +38,74 @@ export class BudgetPage {
 
   // ── Categories ────────────────────────────────────────────────────────────
 
-  categoryRow(id: string): Locator {
-    return this.page.getByTestId(`category-row-${id}`);
+  categoryRow(name: string | RegExp): Locator {
+    return this.page.getByRole("row", { name });
+  }
+
+  get categoryRows(): Locator {
+    return this.page.getByRole("row").filter({ has: this.page.getByRole("spinbutton") });
   }
 
   async addCategory(name: string) {
-    await this.page.getByRole("button", { name: /add category/i }).click();
-    const dialog = this.page.getByRole("dialog");
-    await dialog.getByLabel(/category name/i).fill(name);
-    await dialog.getByRole("button", { name: /^add$/i }).click();
+    await this.addCategoryButton.click();
+    await this.addCategoryDialog.getByLabel(/category name/i).fill(name);
+    await this.addCategoryDialog.getByRole("button", { name: /^add$/i }).click();
   }
 
   async openCategoryDetail(name: string) {
-    await this.page.getByText(name).click();
+    await this.categoryRow(new RegExp(name, "i")).getByText(name, { exact: true }).click();
+  }
+
+  // ── Add Category dialog ───────────────────────────────────────────────────
+
+  get addCategoryDialog(): Locator {
+    return this.page.getByRole("dialog", { name: /add category/i });
+  }
+
+  get categoryNameInput(): Locator {
+    return this.addCategoryDialog.getByLabel(/category name/i);
+  }
+
+  get confirmAddCategoryButton(): Locator {
+    return this.addCategoryDialog.getByRole("button", { name: /^add$/i });
+  }
+
+  get cancelButton(): Locator {
+    return this.addCategoryDialog.getByRole("button", { name: /cancel/i });
+  }
+
+  async closeDialogWithKeyboard() {
+    await this.page.keyboard.press("Escape");
   }
 
   // ── Category detail sheet ─────────────────────────────────────────────────
 
-  get detailSheet(): Locator {
-    return this.page.getByRole("dialog");
+  get categoryDetailSheet(): Locator {
+    return this.page.getByRole("dialog").filter({ hasNot: this.addCategoryDialog });
+  }
+
+  get targetTypeSelect(): Locator {
+    return this.page.getByLabel(/target type/i);
+  }
+
+  get saveTargetButton(): Locator {
+    return this.page.getByRole("button", { name: /save target/i });
   }
 
   async setTargetType(type: string) {
-    await this.detailSheet.getByLabel(/target type/i).selectOption(type);
+    await this.page.getByLabel(/target type/i).selectOption(type);
   }
 
   async setTargetAmount(amount: string) {
-    await this.detailSheet.getByLabel(/target amount/i).fill(amount);
+    await this.page.getByLabel(/target amount/i).fill(amount);
   }
 
   async saveTarget() {
-    await this.detailSheet.getByRole("button", { name: /save target/i }).click();
+    await this.page.getByRole("button", { name: /save target/i }).click();
   }
 
   async deleteCategory() {
-    await this.detailSheet.getByRole("button", { name: /delete category/i }).click();
+    await this.page.getByRole("button", { name: /delete category/i }).click();
   }
 
   // ── Assignment ────────────────────────────────────────────────────────────

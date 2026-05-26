@@ -4,7 +4,9 @@
  * Or via: npx playwright test scripts/take-screenshots.ts --project=chromium
  */
 import { chromium } from "playwright";
+import type { Page } from "playwright";
 import path from "path";
+import type { SeedData } from "../src/data/mock/seed";
 
 const BASE = "http://127.0.0.1:5176";
 const OUT = path.resolve("docs/screenshots");
@@ -29,10 +31,21 @@ const DEFAULT_SEED = {
     { id: "tx-rent-1",      type: "expense", month: "2026-05", description: "Monthly Rent",  amount: 1500,   date: "2026-05-01", categoryId: "cat-rent" },
     { id: "tx-dining-1",    type: "expense", month: "2026-05", description: "Restaurant",    amount: 45,     date: "2026-05-07", categoryId: "cat-dining" },
   ],
+} satisfies SeedData;
+
+type StoreWindow = Window & {
+  __store?: {
+    seed: (data: SeedData) => void;
+    reset: () => void;
+  };
 };
 
-async function seed(page: any, data: any) {
-  await page.evaluate((d: any) => (window as any).__store?.seed(d), data);
+async function seed(page: Page, data: SeedData) {
+  await page.evaluate((d) => ((window as StoreWindow).__store?.seed(d)), data);
+}
+
+async function reset(page: Page) {
+  await page.evaluate(() => (window as StoreWindow).__store?.reset());
 }
 
 (async () => {
@@ -47,7 +60,7 @@ async function seed(page: any, data: any) {
   await page.screenshot({ path: `${OUT}/01_budget.png`, fullPage: false });
 
   // ── Budget — empty state ───────────────────────────────────────────────────
-  await page.evaluate(() => (window as any).__store?.reset());
+  await reset(page);
   await page.waitForTimeout(200);
   await page.screenshot({ path: `${OUT}/02_budget_empty.png`, fullPage: false });
 
@@ -72,8 +85,8 @@ async function seed(page: any, data: any) {
   await page.screenshot({ path: `${OUT}/05_transactions.png`, fullPage: false });
 
   // ── Transactions — empty state ─────────────────────────────────────────────
-  await page.evaluate(() => (window as any).__store?.reset());
-  await page.evaluate(() => (window as any).__store?.seed({ currentMonth: "2026-05", categories: [], categoryBudgets: [], transactions: [] }));
+  await reset(page);
+  await seed(page, { currentMonth: "2026-05", categories: [], categoryBudgets: [], transactions: [] });
   await page.waitForTimeout(200);
   await page.screenshot({ path: `${OUT}/06_transactions_empty.png`, fullPage: false });
 
