@@ -1,5 +1,5 @@
-import { test, expect } from "./fixtures";
-import { EMPTY_SEED } from "./support/fixtures";
+import { test, expect } from "../../fixtures";
+import { EMPTY_SEED } from "../../support/fixtures";
 import type { Page } from "@playwright/test";
 
 test.beforeEach(async ({ budgetPage }) => {

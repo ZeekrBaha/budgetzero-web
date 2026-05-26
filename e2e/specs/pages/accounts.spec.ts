@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures";
 
 test.describe("Accounts page", () => {
   test.beforeEach(async ({ accountsPage }) => {

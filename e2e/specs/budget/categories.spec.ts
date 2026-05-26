@@ -1,5 +1,5 @@
-import { test, expect } from "./fixtures";
-import { EMPTY_SEED, DEFAULT_SEED } from "./support/fixtures";
+import { test, expect } from "../../fixtures";
+import { EMPTY_SEED, DEFAULT_SEED } from "../../support/fixtures";
 
 test.beforeEach(async ({ budgetPage }) => {
   await budgetPage.goto();

@@ -1,5 +1,5 @@
-import { test, expect } from "./fixtures";
-import { DEFAULT_SEED, EMPTY_SEED } from "./support/fixtures";
+import { test, expect } from "../../fixtures";
+import { DEFAULT_SEED, EMPTY_SEED } from "../../support/fixtures";
 
 test.beforeEach(async ({ reportsPage }) => {
   await reportsPage.goto();

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures";
 
 test.describe("Responsive layout", () => {
   test("sidebar is visible on desktop", async ({ page, isMobile }) => {

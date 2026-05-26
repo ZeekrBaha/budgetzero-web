@@ -11,9 +11,9 @@ A zero-based budgeting app built as a **reference implementation for a productio
 | Page Object Model (POM) with shared `BasePage` | `e2e/pages/` |
 | Typed `test.extend()` fixtures — one per page | `e2e/fixtures/index.ts` |
 | Named dialog locators (`getByRole("dialog", { name })`) | `BudgetPage.ts` |
-| `test.step()` for readable multi-action flows | `budget.spec.ts`, `categories.spec.ts` |
-| `test.skip(isMobile, reason)` conditional skips | `navigation.spec.ts`, `budget.spec.ts` |
-| Visual regression (`toHaveScreenshot`) on a dedicated project | `visual.spec.ts` |
+| `test.step()` for readable multi-action flows | `specs/budget/budget.spec.ts`, `specs/budget/categories.spec.ts` |
+| `test.skip(isMobile, reason)` conditional skips | `specs/navigation/navigation.spec.ts`, `specs/budget/budget.spec.ts` |
+| Visual regression (`toHaveScreenshot`) on a dedicated project | `specs/visual/visual.spec.ts` |
 | `forbidOnly` + `retries` + `screenshot` CI guards | `playwright.config.ts` |
 | `locale` + `timezoneId` for deterministic date rendering | `playwright.config.ts` |
 | Separate `chromium / firefox / webkit / mobile / visual` projects | `playwright.config.ts` |
@@ -40,18 +40,28 @@ e2e/
 │   └── AccountsPage.ts     # comingSoon, noAccountsMessage
 ├── support/
 │   └── fixtures.ts         # DEFAULT_SEED, EMPTY_SEED (typed SeedData)
-├── visual.spec.ts-snapshots/   # Baseline PNGs (chromium, darwin)
-├── budget.spec.ts
-├── categories.spec.ts
-├── transactions.spec.ts
-├── reports.spec.ts
-├── plan.spec.ts
-├── guide.spec.ts
-├── accounts.spec.ts
-├── navigation.spec.ts
-├── responsive.spec.ts
-└── visual.spec.ts
+└── specs/                  # all test files, grouped by feature
+    ├── budget/
+    │   ├── budget.spec.ts          # Ready to Assign, month nav, assigned editing
+    │   └── categories.spec.ts      # add/delete category, target editor, detail sheet
+    ├── transactions/
+    │   └── transactions.spec.ts    # add income, add expense, delete
+    ├── reports/
+    │   └── reports.spec.ts         # summary cards, category breakdown
+    ├── plan/
+    │   └── plan.spec.ts            # target rows, on track / underfunded status
+    ├── pages/
+    │   ├── guide.spec.ts           # guide steps
+    │   └── accounts.spec.ts        # accounts placeholder
+    ├── navigation/
+    │   ├── navigation.spec.ts      # sidebar links, active state, page title
+    │   └── responsive.spec.ts      # desktop sidebar, all routes render
+    └── visual/
+        ├── visual.spec.ts          # toHaveScreenshot() for all pages
+        └── visual.spec.ts-snapshots/   # committed baselines (chromium, darwin)
 ```
+
+**Why `specs/` subdirectories?** At scale (hundreds of tests) a flat `e2e/` root becomes unsearchable. Feature folders let you run a focused subset — `npx playwright test e2e/specs/budget/` — and make CI sharding by feature straightforward.
 
 ### Key design decisions
 

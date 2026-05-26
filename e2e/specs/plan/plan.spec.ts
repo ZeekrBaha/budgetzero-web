@@ -1,5 +1,5 @@
-import { test, expect } from "./fixtures";
-import { DEFAULT_SEED, EMPTY_SEED } from "./support/fixtures";
+import { test, expect } from "../../fixtures";
+import { DEFAULT_SEED, EMPTY_SEED } from "../../support/fixtures";
 
 test.describe("Plan page — empty", () => {
   test("shows empty state when no targets", async ({ planPage }) => {

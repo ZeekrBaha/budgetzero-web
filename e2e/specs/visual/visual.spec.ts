@@ -1,5 +1,5 @@
-import { test, expect } from "./fixtures";
-import { DEFAULT_SEED, EMPTY_SEED } from "./support/fixtures";
+import { test, expect } from "../../fixtures";
+import { DEFAULT_SEED, EMPTY_SEED } from "../../support/fixtures";
 
 // Visual regression tests. Run `npx playwright test e2e/visual.spec.ts --update-snapshots`
 // once to generate baselines, then they guard against unintended UI regressions.
