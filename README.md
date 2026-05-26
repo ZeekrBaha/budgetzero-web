@@ -129,6 +129,26 @@ npm run test:run
 
 ---
 
+## Screenshots
+
+| Budget (populated) | Budget (empty) | Add Category |
+|---|---|---|
+| ![Budget](docs/screenshots/01_budget.png) | ![Budget empty](docs/screenshots/02_budget_empty.png) | ![Add Category](docs/screenshots/03_budget_add_category.png) |
+
+| Category Detail | Transactions | Transactions (empty) |
+|---|---|---|
+| ![Category Detail](docs/screenshots/04_budget_category_detail.png) | ![Transactions](docs/screenshots/05_transactions.png) | ![Transactions empty](docs/screenshots/06_transactions_empty.png) |
+
+| Add Income | Reports | Plan |
+|---|---|---|
+| ![Add Income](docs/screenshots/07_transactions_add_income.png) | ![Reports](docs/screenshots/08_reports.png) | ![Plan](docs/screenshots/09_plan.png) |
+
+| Guide | Accounts | Design System |
+|---|---|---|
+| ![Guide](docs/screenshots/10_guide.png) | ![Accounts](docs/screenshots/11_accounts.png) | ![Design System](docs/screenshots/12_design_system.png) |
+
+---
+
 ## Application Overview
 
 BudgetZero implements zero-based budgeting: every dollar of income is assigned to a category before it is spent. The in-memory Zustand store (`window.__store`) replaces a real backend, which is what makes fast, isolation-clean E2E seeding possible.
