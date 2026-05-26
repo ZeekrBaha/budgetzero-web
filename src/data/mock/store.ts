@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Category, CategoryBudget, Transaction } from "@/domain/budget/budget-model";
 import { currentMonth } from "@/domain/money/month";
+import { logger } from "@/shared/lib/logger";
 
 let idCounter = 1;
 function nextId(): string {
@@ -63,19 +64,24 @@ export const useMockStore = create<MockStore>((set, get) => ({
       isHidden: false,
     };
     set((s) => ({ categories: [...s.categories, cat] }));
+    logger.debug("[store] category:add", name, id);
     return id;
   },
 
-  updateCategory: (id, updates) =>
+  updateCategory: (id, updates) => {
+    logger.debug("[store] category:update", id, updates);
     set((s) => ({
       categories: s.categories.map((c) => (c.id === id ? { ...c, ...updates } : c)),
-    })),
+    }));
+  },
 
-  deleteCategory: (id) =>
+  deleteCategory: (id) => {
+    logger.debug("[store] category:delete", id);
     set((s) => ({
       categories: s.categories.filter((c) => c.id !== id),
       categoryBudgets: s.categoryBudgets.filter((b) => b.categoryId !== id),
-    })),
+    }));
+  },
 
   setAssigned: (categoryId, month, amount) =>
     set((s) => {
@@ -101,16 +107,21 @@ export const useMockStore = create<MockStore>((set, get) => ({
     const id = nextId();
     const tx: Transaction = { id, userId: "mock-user", ...input };
     set((s) => ({ transactions: [...s.transactions, tx] }));
+    logger.debug("[store] transaction:add", input.description, input.amount, id);
     return id;
   },
 
-  updateTransaction: (id, updates) =>
+  updateTransaction: (id, updates) => {
+    logger.debug("[store] transaction:update", id, updates);
     set((s) => ({
       transactions: s.transactions.map((t) => (t.id === id ? { ...t, ...updates } : t)),
-    })),
+    }));
+  },
 
-  deleteTransaction: (id) =>
-    set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) })),
+  deleteTransaction: (id) => {
+    logger.debug("[store] transaction:delete", id);
+    set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id) }));
+  },
 
   reset: () => {
     idCounter = 1;
