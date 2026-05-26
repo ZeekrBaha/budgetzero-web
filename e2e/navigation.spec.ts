@@ -1,10 +1,9 @@
-import { test, expect } from "@playwright/test";
-import { seedStore, resetStore } from "./support/seed";
+import { test, expect } from "./fixtures";
 import { EMPTY_SEED } from "./support/fixtures";
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await resetStore(page);
+test.beforeEach(async ({ budgetPage }) => {
+  await budgetPage.goto();
+  await budgetPage.reset();
 });
 
 test("sidebar links navigate to all routes", async ({ page }) => {
@@ -39,10 +38,10 @@ test("active nav link is highlighted", async ({ page }) => {
   await expect(txLink).toHaveClass(/text-primary/);
 });
 
-test("budget page shows empty state with no categories", async ({ page }) => {
-  await seedStore(page, EMPTY_SEED);
-  await expect(page.getByText(/no categories yet/i)).toBeVisible();
-  await expect(page.getByText(/\$0\.00/)).toBeVisible();
+test("budget page shows empty state with no categories", async ({ budgetPage }) => {
+  await budgetPage.seed(EMPTY_SEED);
+  await expect(budgetPage.page.getByText(/no categories yet/i)).toBeVisible();
+  await expect(budgetPage.page.getByText(/\$0\.00/)).toBeVisible();
 });
 
 test("page title is BudgetZero", async ({ page }) => {
