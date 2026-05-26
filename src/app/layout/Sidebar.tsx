@@ -32,7 +32,7 @@ export function Sidebar() {
       <div className="flex h-14 items-center px-5 font-semibold tracking-tight text-foreground">
         BudgetZero
       </div>
-      <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Main navigation">
+      <nav className="flex-1 space-y-0.5 px-2 py-2" aria-label="Sidebar navigation">
         {NAV_ITEMS.map(({ to, label, icon, end }) => (
           <NavLink
             key={to}

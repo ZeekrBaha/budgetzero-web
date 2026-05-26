@@ -1,42 +1,36 @@
-import type { Page, Locator } from "@playwright/test";
-import type { SeedData } from "../../src/data/mock/seed";
+import type { Locator } from "@playwright/test";
+import { BasePage } from "./BasePage";
 
-export class ReportsPage {
-  constructor(readonly page: Page) {}
-
+export class ReportsPage extends BasePage {
   async goto() {
     await this.page.goto("/reports");
   }
 
-  async seed(data: SeedData) {
-    await this.page.evaluate((d) => {
-      (window as Window & { __store?: { seed: (d: unknown) => void } }).__store?.seed(d);
-    }, data as unknown);
-  }
-
-  async reset() {
-    await this.page.evaluate(() => {
-      (window as Window & { __store?: { reset: () => void } }).__store?.reset();
-    });
-  }
-
   get incomeCard(): Locator {
-    return this.page.getByTestId("report-income");
+    return this.page.getByLabel("Income report");
   }
 
   get spentCard(): Locator {
-    return this.page.getByTestId("report-spent");
+    return this.page.getByLabel("Spent report");
   }
 
   get netCard(): Locator {
-    return this.page.getByTestId("report-net");
+    return this.page.getByLabel("Net report");
   }
 
-  categoryRow(id: string): Locator {
-    return this.page.getByTestId(`category-breakdown-${id}`);
+  get emptyState(): Locator {
+    return this.page.getByText(/no data yet/i);
+  }
+
+  get categoryBreakdown(): Locator {
+    return this.page.getByRole("list", { name: /spending by category/i });
+  }
+
+  categoryRow(name: string | RegExp): Locator {
+    return this.categoryBreakdown.getByRole("listitem", { name });
   }
 
   get breakdownRows(): Locator {
-    return this.page.locator("[data-testid^='category-breakdown-']");
+    return this.categoryBreakdown.getByRole("listitem");
   }
 }

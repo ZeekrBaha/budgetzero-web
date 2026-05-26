@@ -40,8 +40,9 @@ export function ReportsPage() {
       ) : (
         <div className="space-y-6">
           {/* Summary cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div aria-label="Report summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div
+              aria-label="Income report"
               data-testid="report-income"
               className="rounded-lg bg-card p-5 ring-1 ring-border"
             >
@@ -53,6 +54,7 @@ export function ReportsPage() {
               </p>
             </div>
             <div
+              aria-label="Spent report"
               data-testid="report-spent"
               className="rounded-lg bg-card p-5 ring-1 ring-border"
             >
@@ -64,6 +66,7 @@ export function ReportsPage() {
               </p>
             </div>
             <div
+              aria-label="Net report"
               data-testid="report-net"
               className="rounded-lg bg-card p-5 ring-1 ring-border"
             >
@@ -90,12 +93,13 @@ export function ReportsPage() {
                   Spending by Category
                 </h2>
               </div>
-              <ul className="divide-y divide-border">
+              <ul aria-label="Spending by Category" className="divide-y divide-border">
                 {breakdown.map((row) => {
                   const pct = totalSpent > 0 ? Math.round((row.spent / totalSpent) * 100) : 0;
                   return (
                     <li
                       key={row.id}
+                      aria-label={`${row.name} ${pct}% ${formatCurrency(row.spent)}`}
                       data-testid={`category-breakdown-${row.id}`}
                       className="flex items-center gap-4 px-4 py-3"
                     >

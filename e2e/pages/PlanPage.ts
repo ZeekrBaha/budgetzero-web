@@ -1,30 +1,20 @@
-import type { Page, Locator } from "@playwright/test";
-import type { SeedData } from "../../src/data/mock/seed";
+import type { Locator } from "@playwright/test";
+import { BasePage } from "./BasePage";
 
-export class PlanPage {
-  constructor(readonly page: Page) {}
-
+export class PlanPage extends BasePage {
   async goto() {
     await this.page.goto("/plan");
   }
 
-  async seed(data: SeedData) {
-    await this.page.evaluate((d) => {
-      (window as Window & { __store?: { seed: (d: unknown) => void } }).__store?.seed(d);
-    }, data as unknown);
+  get emptyState(): Locator {
+    return this.page.getByText(/no targets set/i);
   }
 
-  async reset() {
-    await this.page.evaluate(() => {
-      (window as Window & { __store?: { reset: () => void } }).__store?.reset();
-    });
+  planRow(name: string | RegExp): Locator {
+    return this.page.getByRole("row", { name });
   }
 
-  planRow(categoryId: string): Locator {
-    return this.page.getByTestId(`plan-row-${categoryId}`);
-  }
-
-  targetCell(categoryId: string): Locator {
-    return this.page.getByTestId(`plan-target-${categoryId}`);
+  targetCell(categoryName: string | RegExp): Locator {
+    return this.planRow(categoryName).getByRole("cell").nth(2);
   }
 }

@@ -26,7 +26,7 @@ const STATUS_LABEL: Record<string, string> = {
 export function PlanPage() {
   const month = useCurrentMonth();
   const { categories } = useBudgetMonth(month);
-  const targetRows = categories.filter((c) => c.targetType && c.targetType !== "none");
+  const targetRows = categories.filter((c) => c.targetType);
 
   return (
     <div className="flex flex-col px-6 py-4">

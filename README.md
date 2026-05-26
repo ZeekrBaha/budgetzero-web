@@ -1,286 +1,185 @@
-# BudgetZero
+# BudgetZero — Playwright Framework Reference
 
-A zero-based budgeting web app where every dollar gets assigned a job. Built with React 19, Vite, TypeScript, and a Zustand in-memory store — no backend required. The focus is on comprehensive Playwright E2E tests covering every user flow.
-
----
-
-## Screenshots
-
-| Budget (populated) | Budget (empty) | Add Category |
-|--------------------|----------------|--------------|
-| ![Budget](docs/screenshots/01_budget.png) | ![Budget empty](docs/screenshots/02_budget_empty.png) | ![Add Category](docs/screenshots/03_budget_add_category.png) |
-
-| Category Detail | Transactions | Transactions (empty) |
-|-----------------|--------------|----------------------|
-| ![Category Detail](docs/screenshots/04_budget_category_detail.png) | ![Transactions](docs/screenshots/05_transactions.png) | ![Transactions empty](docs/screenshots/06_transactions_empty.png) |
-
-| Add Income | Reports | Plan |
-|------------|---------|------|
-| ![Add Income](docs/screenshots/07_transactions_add_income.png) | ![Reports](docs/screenshots/08_reports.png) | ![Plan](docs/screenshots/09_plan.png) |
-
-| Guide | Accounts | Design System |
-|-------|----------|---------------|
-| ![Guide](docs/screenshots/10_guide.png) | ![Accounts](docs/screenshots/11_accounts.png) | ![Design System](docs/screenshots/12_design_system.png) |
+A zero-based budgeting app built as a **reference implementation for a production-grade Playwright E2E test framework**. The React application is real and fully functional, but the primary purpose of this repo is to demonstrate how to structure Playwright for a medium-complexity TypeScript SPA — with Page Object Models, typed fixtures, visual regression, multi-browser coverage, and clean test isolation.
 
 ---
 
-## Tech Stack
+## What this repo demonstrates
 
-| Layer | Technology |
-|-------|-----------|
-| UI | React 19 + TypeScript 6 |
-| Bundler | Vite 8 |
-| Styling | Tailwind CSS 3 + Radix UI primitives |
-| State | Zustand 5 (in-memory store) |
-| Routing | React Router 7 |
-| Component variants | class-variance-authority (CVA) |
-| Unit / component tests | Vitest + @testing-library/react |
-| E2E tests | Playwright (TypeScript, Page Object Model) |
-| Error monitoring | Sentry (`@sentry/react` + source-map upload) |
-| Logging | loglevel (debug in dev, warn in prod) |
-| Code intelligence MCP | Serena (oraios/serena) |
-| Docs MCP | Context7 |
+| Practice | Where |
+|---|---|
+| Page Object Model (POM) with shared `BasePage` | `e2e/pages/` |
+| Typed `test.extend()` fixtures — one per page | `e2e/fixtures/index.ts` |
+| Named dialog locators (`getByRole("dialog", { name })`) | `BudgetPage.ts` |
+| `test.step()` for readable multi-action flows | `budget.spec.ts`, `categories.spec.ts` |
+| `test.skip(isMobile, reason)` conditional skips | `navigation.spec.ts`, `budget.spec.ts` |
+| Visual regression (`toHaveScreenshot`) on a dedicated project | `visual.spec.ts` |
+| `forbidOnly` + `retries` + `screenshot` CI guards | `playwright.config.ts` |
+| `locale` + `timezoneId` for deterministic date rendering | `playwright.config.ts` |
+| Separate `chromium / firefox / webkit / mobile / visual` projects | `playwright.config.ts` |
+| In-process store seeding (`window.__store.seed()`) — no page reloads | `e2e/pages/BasePage.ts` |
+| `beforeEach` reset for full test isolation | every spec |
 
 ---
 
-## Architecture
-
-### Layer overview
-
-```
-┌─────────────────────────────────────────────────────┐
-│                       App                            │
-│   main.tsx → Sentry.init → <App /> → <Providers>    │
-│               ↓                                      │
-│        BrowserRouter → Layout → <Routes>             │
-└─────────────────────────┬───────────────────────────┘
-                          │
-             ┌────────────┴────────────┐
-             │      Feature Pages      │
-             │                         │
-             │  BudgetPage             │
-             │  TransactionsPage       │
-             │  ReportsPage            │
-             │  PlanPage               │
-             │  GuidePage              │
-             │  AccountsPage           │
-             │  DesignSystemPage       │
-             └────────────┬────────────┘
-                          │ hooks (data/hooks.ts)
-             ┌────────────┴────────────┐
-             │   Zustand MockStore     │
-             │   (in-memory, SST)      │
-             │   window.__store.seed() │  ← Playwright seed
-             └────────────┬────────────┘
-                          │
-             ┌────────────┴────────────┐
-             │    Domain Layer         │
-             │  (pure TypeScript)      │
-             │  budget-calculations.ts │
-             │  target-math.ts         │
-             │  money.ts / month.ts    │
-             └─────────────────────────┘
-```
-
-### Data flow
-
-```
-User action (click / form submit)
-    │
-    ▼
-Feature Page component
-    │  calls hook
-    ▼
-data/hooks.ts   (useAddTransaction, useBudgetMonth, …)
-    │  reads / writes
-    ▼
-useMockStore (Zustand)
-    │  pure computation
-    ▼
-domain/budget/budget-calculations.ts
-    └─ calculateBudgetMonth → BudgetMonthView
-           readyToAssign, categories[], archivedCategories[]
-```
-
-### Zero-based budget math
-
-```
-readyToAssign = Σ income(≤ month) − Σ assigned(≤ month)
-
-For each category:
-  available    = Σ assigned[cat](≤ month) − Σ spent[cat](≤ month)
-  activity     = −Σ spent[cat](= month)
-  targetNeeded = computeTargetNeeded(cat, assigned, available, month)
-```
-
-### Target types
-
-```
-monthly_spending  →  needed = max(0, targetAmount − assignedThisMonth)
-monthly_savings   →  needed = max(0, targetAmount − available)
-balance_by_date   →  needed = remaining shortfall ÷ months left
-
-Status: met (≤0 needed) | underfunded (>0 needed)
-```
-
-### E2E test architecture (Page Object Model)
+## E2E Framework Structure
 
 ```
 e2e/
 ├── fixtures/
-│   └── index.ts            test.extend() — budgetPage, transactionsPage,
-│                           reportsPage, planPage fixtures
+│   └── index.ts            # test.extend() — budgetPage, transactionsPage,
+│                           #   reportsPage, planPage, guidePage, accountsPage
 ├── pages/
-│   ├── BudgetPage.ts       addCategory(), openCategoryDetail(), assignedInput()
-│   ├── TransactionsPage.ts addIncome(), addExpense(), deleteFirst()
-│   ├── ReportsPage.ts      incomeCard, spentCard, netCard, categoryRow()
-│   └── PlanPage.ts         planRow(), targetCell()
+│   ├── BasePage.ts         # seed() + reset() shared by all POMs
+│   ├── BudgetPage.ts       # addCategory(), openCategoryDetail(), assignedInput(),
+│   │                       #   addCategoryDialog vs categoryDetailSheet (named)
+│   ├── TransactionsPage.ts # addIncome(), addExpense(), deleteFirst()
+│   ├── ReportsPage.ts      # incomeCard, spentCard, netCard, categoryRow()
+│   ├── PlanPage.ts         # planRow(), targetCell()
+│   ├── GuidePage.ts        # stepByNumber(), step()
+│   └── AccountsPage.ts     # comingSoon, noAccountsMessage
 ├── support/
-│   ├── seed.ts             seedStore(), resetStore() helpers
-│   └── fixtures.ts         DEFAULT_SEED, EMPTY_SEED
+│   └── fixtures.ts         # DEFAULT_SEED, EMPTY_SEED (typed SeedData)
+├── visual.spec.ts-snapshots/   # Baseline PNGs (chromium, darwin)
 ├── budget.spec.ts
 ├── categories.spec.ts
 ├── transactions.spec.ts
 ├── reports.spec.ts
-├── static-pages.spec.ts
-└── navigation.spec.ts
+├── plan.spec.ts
+├── guide.spec.ts
+├── accounts.spec.ts
+├── navigation.spec.ts
+├── responsive.spec.ts
+└── visual.spec.ts
 ```
+
+### Key design decisions
+
+**`BasePage` shared class** — All POMs extend `BasePage` which provides `seed(data)` and `reset()`. These call `window.__store` directly so test state is injected in-process without a page reload, making tests fast and deterministic.
+
+**Named dialog locators** — `AddCategoryDialog` gets the accessible name "Add Category" from its `DialogPrimitive.Title`. `CategoryDetailSheet` gets the category name. The POM exposes `addCategoryDialog` (scoped to `getByRole("dialog", { name: /add category/i })`) and uses named locators for the category sheet. This prevents strict-mode violations when both dialogs could theoretically be in the DOM.
+
+**Dedicated `visual` project** — Visual regression runs only on the `visual` project (Desktop Chrome, fixed locale/timezone). Other four projects — `chromium`, `firefox`, `webkit`, `mobile` — ignore `visual.spec.ts` via `testIgnore`. This avoids maintaining per-browser snapshot sets while still catching cross-browser functional regressions.
+
+**`test.use({ viewport })` inside `test.describe`** — The visual spec uses `test.use({ viewport: { width: 1280, height: 800 } })` and `test.use({ viewport: { width: 390, height: 844 } })` at the describe level to capture both desktop and mobile layouts from the same project.
 
 ---
 
-## Project Structure
+## Playwright Config Highlights
 
+```ts
+// playwright.config.ts
+{
+  forbidOnly: !!process.env.CI,          // no committed test.only() in CI
+  retries: process.env.CI ? 2 : 0,      // retry flakes in CI, fail fast locally
+  reporter: process.env.CI ? "dot" : "list",
+  use: {
+    trace: "on-first-retry",             // trace on flake, not every run
+    screenshot: "only-on-failure",       // CI artifact on failure only
+    locale: "en-US",
+    timezoneId: "America/Chicago",       // deterministic date strings
+  },
+  projects: [
+    { name: "chromium", testIgnore: /visual\.spec\.ts/ },
+    { name: "firefox",  testIgnore: /visual\.spec\.ts/ },
+    { name: "webkit",   testIgnore: /visual\.spec\.ts/ },
+    { name: "mobile",   testIgnore: /visual\.spec\.ts/ },   // iPhone 14
+    { name: "visual",   testMatch:  /visual\.spec\.ts/ },   // chromium only
+  ],
+}
 ```
-app/
-├── src/
-│   ├── app/
-│   │   ├── layout/          Sidebar, MobileNav, Layout
-│   │   └── providers.tsx    Sentry ErrorBoundary
-│   ├── domain/
-│   │   ├── budget/          budget-model.ts, budget-calculations.ts
-│   │   ├── money/           money.ts, month.ts
-│   │   └── targets/         target-math.ts
-│   ├── data/
-│   │   ├── mock/            store.ts (Zustand), seed.ts
-│   │   └── hooks.ts         React hook interface over the store
-│   ├── features/
-│   │   ├── budget/          BudgetPage, AddCategoryDialog,
-│   │   │                    CategoryDetailSheet, TargetEditor
-│   │   ├── transactions/    TransactionsPage, AddTransactionDialog
-│   │   ├── reports/         ReportsPage
-│   │   ├── plan/            PlanPage
-│   │   ├── guide/           GuidePage
-│   │   ├── accounts/        AccountsPage
-│   │   └── design-system/   DesignSystemPage
-│   └── shared/
-│       ├── ui/              Button, Input, Label, Badge, AmountDisplay,
-│       │                    Spinner, EmptyState, PageHeader, Textarea
-│       └── lib/             cn.ts, logger.ts
-├── tests/
-│   ├── unit/                Domain math (budget calculations, target math,
-│   │                        money, month helpers)
-│   └── component/           One spec per page/component
-├── e2e/                     Playwright specs (see above)
-├── docs/screenshots/        Auto-generated README screenshots
-└── scripts/
-    └── take-screenshots.ts  Playwright screenshot capture script
-```
-
----
-
-## Setup
-
-### Prerequisites
-
-- Node.js 20+
-- npm 10+
-
-### Install & run
-
-```bash
-git clone <repo>
-cd app
-npm install
-npm run dev
-```
-
-Open **http://localhost:5173** (Vite picks the next free port if 5173 is taken).
-
-### Sentry (optional)
-
-Copy `.env.example` to `.env.local` and fill in your DSN and auth token:
-
-```bash
-cp .env.example .env.local
-```
-
-```env
-VITE_SENTRY_DSN=https://<key>@o0.ingest.sentry.io/<project>
-SENTRY_ORG=your-org
-SENTRY_PROJECT=your-project
-SENTRY_AUTH_TOKEN=sntrys_...
-```
-
-Without `VITE_SENTRY_DSN` the app runs normally — Sentry is silently skipped.
 
 ---
 
 ## Running Tests
 
 ```bash
-# All Vitest tests (unit + component) — watch mode
-npm run test
+# Install
+npm install
+npx playwright install --with-deps
 
-# All Vitest tests — single run
-npm run test:run
-
-# Unit tests only
-npm run test:unit
-
-# Component tests only
-npm run test:component
-
-# All Playwright E2E tests
+# All functional tests (4 browsers × 53 tests)
 npm run test:e2e
 
-# E2E — single spec
+# Visual regression only
+npx playwright test e2e/visual.spec.ts --project=visual
+
+# Regenerate visual baselines after intentional UI changes
+npx playwright test e2e/visual.spec.ts --project=visual --update-snapshots
+
+# Single spec, single browser
 npx playwright test e2e/budget.spec.ts --project=chromium
 
-# Regenerate screenshots
-npx tsx scripts/take-screenshots.ts
+# Open Playwright UI mode
+npx playwright test --ui
+
+# Vitest unit + component tests
+npm run test:run
 ```
 
 ### Test counts
 
-| Suite | Files | Tests |
-|-------|-------|-------|
-| Unit (Vitest) | 4 | 37 |
-| Component (Vitest) | 14 | 88 |
-| E2E (Playwright) | 6 | 53 |
-| **Total** | **24** | **178** |
+| Suite | Files | Tests | Projects |
+|---|---|---|---|
+| Unit (Vitest) | 4 | 37 | — |
+| Component (Vitest) | 11 | 88 | — |
+| E2E functional (Playwright) | 10 | 53 per browser | 4 browsers |
+| E2E visual (Playwright) | 1 | 9 | chromium only |
+| **E2E total** | **11** | **221 runs** | |
 
 ---
 
-## Pages
+## Application Overview
+
+BudgetZero implements zero-based budgeting: every dollar of income is assigned to a category before it is spent. The in-memory Zustand store (`window.__store`) replaces a real backend, which is what makes fast, isolation-clean E2E seeding possible.
+
+### Budget math
+
+```
+readyToAssign = Σ income(≤ month) − Σ assigned(≤ month)
+
+available[cat]  = Σ assigned[cat](≤ month) − Σ spent[cat](≤ month)
+activity[cat]   = −Σ spent[cat](= month)
+```
+
+### Pages
 
 | Route | Description |
-|-------|-------------|
-| `/` | Budget — assign income to categories, track Ready to Assign |
-| `/transactions` | Add income / expenses, delete transactions |
-| `/reports` | Monthly summary cards + spending breakdown by category |
-| `/plan` | Overview of all categories with a savings or spending target |
-| `/guide` | Step-by-step zero-based budgeting walkthrough |
-| `/accounts` | Placeholder — account linking coming soon |
-| `/design-system` | Living component reference for all shared UI primitives |
+|---|---|
+| `/` | Budget — assign income to categories |
+| `/transactions` | Add income / expenses, delete |
+| `/reports` | Monthly summary + spending by category |
+| `/plan` | Categories with spending or savings targets |
+| `/guide` | Zero-based budgeting walkthrough |
+| `/accounts` | Placeholder (coming soon) |
+| `/design-system` | Living component reference |
+
+### Tech stack
+
+| Layer | Technology |
+|---|---|
+| UI | React 19 + TypeScript 6 |
+| Bundler | Vite 8 |
+| Styling | Tailwind CSS 3 + Radix UI |
+| State | Zustand 5 (in-memory, no backend) |
+| Routing | React Router 7 |
+| Unit / component tests | Vitest + @testing-library/react |
+| E2E tests | Playwright 1.60 |
 
 ---
 
-## Key Design Decisions
+## Setup
 
-**In-memory store instead of a backend** — Zustand replaces a real database so the app can be developed, tested, and demoed without any provisioning. `window.__store.seed(data)` lets Playwright inject test state directly without page reloads.
+```bash
+git clone <repo>
+cd app
+npm install
+npm run dev          # http://localhost:5173
+```
 
-**Page Object Model for E2E** — Each page has a typed POM class wired into Playwright fixtures via `test.extend()`. Tests import from `./fixtures` instead of `@playwright/test` and interact through scoped locators, eliminating strict-mode violations from ambiguous selectors.
+Seed the store in the browser console for manual exploration:
 
-**Domain layer is pure TypeScript** — All budget math lives in `src/domain/` with no React or store imports. Unit tests run in milliseconds and cover every edge case (rollover, every target type × frequency combination, hidden categories).
-
-**YNAB-style cumulative rollover** — `readyToAssign` and `available` accumulate across months. Assigning more than you have rolls a negative balance forward rather than resetting each month.
+```js
+window.__store.seed(window.__store.getState()) // use existing state
+// or paste a SeedData object matching src/data/mock/seed.ts
+```
