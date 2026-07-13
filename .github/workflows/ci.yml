@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc -b
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit + component tests
+        run: npm run test:run
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      # The `visual` project's baselines (*-darwin.png) were captured on macOS; running
+      # it on this Linux runner would fail on font/rendering differences, not real
+      # regressions. Functional e2e (chromium/firefox/webkit/mobile) has no such
+      # platform dependency, so it runs here in full.
+      - name: E2E functional tests
+        run: npx playwright test --project=chromium --project=firefox --project=webkit --project=mobile
+
+      - name: Audit (high+)
+        run: npm audit --audit-level=high
