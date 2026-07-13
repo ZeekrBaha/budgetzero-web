@@ -1,7 +1,7 @@
 # BudgetZero — Project Rules (READ BEFORE WRITING ANY CODE)
 
 This project is a from-scratch rewrite of the BudgetZero zero-based budgeting app.
-Full design: `../BudgetZero-rewrite-spec.md`. Visual reference: `../screenshots/`.
+Visual reference: `docs/screenshots/`.
 
 User global rules (`~/.claude/CLAUDE.md`, Karpathy principles) still apply and
 take precedence. This file adds project-specific, non-negotiable rules.
@@ -23,7 +23,7 @@ The cycle for each unit of work:
 
 A screen or flow is **not "done"** until:
 - its tests are green, AND
-- it visually matches its reference screenshot in `../screenshots/`.
+- it visually matches its reference screenshot in `docs/screenshots/`.
 
 Do not write implementation before its failing test exists. Do not mark a task
 complete on a red or skipped test.
@@ -76,5 +76,5 @@ npm run test:e2e        # playwright test (e2e/)
 - [ ] Failing test written first (observed red).
 - [ ] Minimal implementation makes it green.
 - [ ] `npm run test:run` green; relevant `npm run test:e2e` green.
-- [ ] Matches the reference screenshot in `../screenshots/`.
+- [ ] Matches the reference screenshot in `docs/screenshots/`.
 - [ ] No math/Convex leakage into page components.
