@@ -137,6 +137,18 @@ npm run test:run
 | E2E visual (Playwright) | 1 | 9 | chromium only |
 | **E2E total** | **11** | **221 runs** | |
 
+All of the above verified passing with a real run (unit/component: 125/125; e2e functional:
+217/221 pass + 4 legitimate `test.skip()`s for desktop-only assertions on the mobile
+project; visual: 9/9 against the committed macOS baselines).
+
+### CI
+
+`.github/workflows/ci.yml` (GitHub Actions, `ubuntu-latest`) runs on every push/PR:
+typecheck → lint → unit/component tests → functional e2e (chromium/firefox/webkit/mobile)
+→ `npm audit --audit-level=high`. The `visual` project is intentionally excluded from CI —
+its baselines (`*-darwin.png`) were captured on macOS and would false-positive on Linux
+font/rendering differences; run it locally instead (`npx playwright test --project=visual`).
+
 ---
 
 ## Screenshots
@@ -162,6 +174,8 @@ npm run test:run
 ## Application Overview
 
 BudgetZero implements zero-based budgeting: every dollar of income is assigned to a category before it is spent. The in-memory Zustand store (`window.__store`) replaces a real backend, which is what makes fast, isolation-clean E2E seeding possible.
+
+**Backend status:** the app and every test in this repo run entirely against the mock store above. A real Convex backend exists in code (`convex/`, `src/data/convex/`, with per-user `requireUserId` auth and validated mutations) but is not provisioned — `src/data/convex/client.ts` reads `VITE_CONVEX_URL`, which isn't set anywhere in this repo, so the Convex path is dead code until someone runs `npx convex dev` and wires the app to use it instead of the mock store.
 
 ### Budget math
 
